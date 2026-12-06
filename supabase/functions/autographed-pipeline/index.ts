@@ -8,6 +8,7 @@
 
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { isTrustedCaller, unauthorized } from '../_shared/cron-auth.ts';
 import { catalogFingerprint, coreTokens, brandStripName } from '../_shared/pipeline-utils.ts';
 
 const SUPABASE_URL              = Deno.env.get('SUPABASE_URL') ?? '';
@@ -200,12 +201,7 @@ ${items.map((item, i) =>
 Deno.serve(async (req) => {
   const startTime = Date.now();
 
-  const authHeader = req.headers.get('Authorization');
-  if (!authHeader?.startsWith('Bearer ')) {
-    return new Response(JSON.stringify({ error: 'Unauthorized' }), {
-      status: 401, headers: { 'Content-Type': 'application/json' },
-    });
-  }
+  if (!(await isTrustedCaller(req))) return unauthorized();
 
   const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 

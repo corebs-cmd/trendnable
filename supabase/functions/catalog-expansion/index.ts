@@ -4,6 +4,7 @@
 // Pass ?batch=a (default) or ?batch=b to alternate query sets across runs.
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { isTrustedCaller, unauthorized } from '../_shared/cron-auth.ts';
 import { titlePassesTier1, tcgMultiQty, catalogFingerprint } from '../_shared/pipeline-utils.ts';
 
 const SUPABASE_URL              = Deno.env.get('SUPABASE_URL') ?? '';
@@ -165,12 +166,7 @@ ${items.map((item, i) =>
 Deno.serve(async (req) => {
   const startTime = Date.now();
 
-  const authHeader = req.headers.get('Authorization');
-  if (!authHeader?.startsWith('Bearer ')) {
-    return new Response(JSON.stringify({ error: 'Unauthorized' }), {
-      status: 401, headers: { 'Content-Type': 'application/json' },
-    });
-  }
+  if (!(await isTrustedCaller(req))) return unauthorized();
 
   const url   = new URL(req.url);
   const batch = url.searchParams.get('batch') === 'b' ? 'b' : 'a';
