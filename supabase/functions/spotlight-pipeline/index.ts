@@ -5,6 +5,8 @@
 // The admin reviews the preview and confirms via a separate action.
 
 
+import { isTrustedCaller, unauthorized } from '../_shared/cron-auth.ts';
+
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
 const EBAY_CLIENT_ID            = Deno.env.get('EBAY_CLIENT_ID') ?? '';
 const EBAY_CLIENT_SECRET        = Deno.env.get('EBAY_CLIENT_SECRET') ?? '';
@@ -185,12 +187,7 @@ Return ONLY valid JSON. No markdown, no explanation.`;
 // ── Main ──────────────────────────────────────────────────────────────────────
 
 Deno.serve(async (req) => {
-  const authHeader = req.headers.get('Authorization');
-  if (!authHeader?.startsWith('Bearer ')) {
-    return new Response(JSON.stringify({ error: 'Unauthorized' }), {
-      status: 401, headers: { 'Content-Type': 'application/json' },
-    });
-  }
+  if (!(await isTrustedCaller(req))) return unauthorized();
 
   let body: { name: string; category_id: string; fandom_id?: string | null };
   try {

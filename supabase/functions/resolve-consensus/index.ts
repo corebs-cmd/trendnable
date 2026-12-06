@@ -8,6 +8,7 @@
 // Also triggered inline at submission via the N-trigger path in submitCommunityPrice.
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { isTrustedCaller, unauthorized } from '../_shared/cron-auth.ts';
 
 const SUPABASE_URL              = Deno.env.get('SUPABASE_URL') ?? '';
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
@@ -30,10 +31,7 @@ function json(body: unknown, status = 200) {
 }
 
 Deno.serve(async (req) => {
-  const authHeader = req.headers.get('Authorization');
-  if (!authHeader?.startsWith('Bearer ')) {
-    return json({ error: 'Unauthorized' }, 401);
-  }
+  if (!(await isTrustedCaller(req))) return json({ error: 'Unauthorized' }, 401);
 
   const svc = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
